@@ -1,0 +1,5 @@
+Feature Set,Model,R2,MAE,RMSE
+Baseline (20),Extra Trees,0.8024,265.7594,419.3555
+Manual (10),Extra Trees,0.7822,271.9893,440.2204
+Top 10 Importance,Extra Trees,0.7877,266.7245,434.6221
+Top 5 Importance,Extra Trees,0.6967,303.9844,519.5006
