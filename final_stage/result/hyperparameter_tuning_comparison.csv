@@ -1,0 +1,5 @@
+Model,Feature Set,R2,MAE,RMSE
+Original Extra Trees,Baseline 20,0.8024,265.7594,419.3555
+Tuned Extra Trees,Baseline 20,0.7974,271.3779,424.6014
+Original Extra Trees,Top 10,0.7877,266.7245,434.6221
+Tuned Extra Trees,Top 10,0.7852,274.7776,437.2145
