@@ -3,6 +3,7 @@ import sys
 import joblib
 import pandas as pd
 from pathlib import Path
+import pvlib
 
 # ==========================================
 # 1. Locate project directories
@@ -41,6 +42,51 @@ weather_bundle = joblib.load(
 from weather_prediction.predict_weather import predict_weather
 
 
+# This function accepts the location, date, panel tilt and panel orientation, then automatically calculates all three solar geometry features at solar noon.
+
+def calculate_solar_geometry(
+    latitude,
+    longitude,
+    date,
+    panel_tilt,
+    panel_azimuth,
+    timezone="Asia/Kolkata"
+):
+    date_index = pd.DatetimeIndex([
+        pd.Timestamp(date, tz=timezone)
+    ])
+
+    solar_events = pvlib.solarposition.sun_rise_set_transit_spa(
+        date_index,
+        latitude,
+        longitude
+    )
+
+    solar_noon = solar_events["transit"].iloc[0]
+
+    solar_position = pvlib.solarposition.get_solarposition(
+        time=solar_noon,
+        latitude=latitude,
+        longitude=longitude
+    )
+
+    zenith = solar_position["apparent_zenith"].iloc[0]
+    azimuth = solar_position["azimuth"].iloc[0]
+
+    angle_of_incidence = pvlib.irradiance.aoi(
+        surface_tilt=panel_tilt,
+        surface_azimuth=panel_azimuth,
+        solar_zenith=zenith,
+        solar_azimuth=azimuth
+    )
+
+    return {
+        "solar_noon": solar_noon,
+        "zenith": zenith,
+        "azimuth": azimuth,
+        "angle_of_incidence": angle_of_incidence
+    }
+    
 # ==========================================
 # 4. Prepare generation model features
 # ==========================================
