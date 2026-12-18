@@ -125,3 +125,75 @@ def prepare_generation_features(
     ]
 print("Solar generation and weather models loaded successfully!")
 print("Integration feature preparation function is ready!")
+
+
+def predict_solar_power(
+    state,
+    date,
+    panel_tilt,
+    panel_azimuth,
+    wind_gust
+):
+    
+#     These checks ensure:
+# - Panel tilt is between 0° and 90°.
+# - Panel orientation is between 0° and 360°.
+# - Wind gust cannot be negative.
+
+    if not 0 <= panel_tilt <= 90:
+        raise ValueError("Panel tilt must be between 0 and 90 degrees.")
+
+    if not 0 <= panel_azimuth <= 360:
+        raise ValueError("Panel azimuth must be between 0 and 360 degrees.")
+
+    if wind_gust < 0:
+        raise ValueError("Wind gust cannot be negative.")
+    
+    # 1. Get weather prediction
+    weather_result = predict_weather(state, date)
+
+    # 2. Get state coordinates
+    location = (
+        pd.read_csv(WEATHER_DIR / "dataset" / "nasa_power_india_combined_daily.csv")
+        .query("state == @state")[["lat", "lon"]]
+        .drop_duplicates()
+    )
+
+    if location.empty:
+        raise ValueError(f"State not found: {state}")
+
+    if len(location) > 1:
+        raise ValueError(f"Multiple coordinate pairs found for: {state}")
+
+    latitude = location.iloc[0]["lat"]
+    longitude = location.iloc[0]["lon"]
+
+    # 3. Calculate solar geometry
+    geometry = calculate_solar_geometry(
+        latitude=latitude,
+        longitude=longitude,
+        date=date,
+        panel_tilt=panel_tilt,
+        panel_azimuth=panel_azimuth
+    )
+
+    # 4. Prepare generation features
+    generation_input = prepare_generation_features(
+        weather_prediction=weather_result,
+        solar_geometry=geometry,
+        wind_gust=wind_gust
+    )
+
+    # 5. Predict solar power
+    predicted_power = generation_bundle["model"].predict(
+        generation_input
+    )[0]
+
+    return {
+        "state": state,
+        "date": date,
+        "solar_noon": geometry["solar_noon"],
+        "solar_geometry": geometry,
+        "predicted_power_kw": predicted_power,
+        "generation_input": generation_input
+    }
