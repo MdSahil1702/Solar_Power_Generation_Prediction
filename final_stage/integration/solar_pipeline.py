@@ -93,9 +93,7 @@ def calculate_solar_geometry(
 
 def prepare_generation_features(
     weather_prediction,
-    angle_of_incidence,
-    zenith,
-    azimuth,
+    solar_geometry,
     wind_gust
 ):
     temperature = (
@@ -104,9 +102,10 @@ def prepare_generation_features(
     ) / 2
 
     generation_input = pd.DataFrame([{
-        "angle_of_incidence": angle_of_incidence,
-        "zenith": zenith,
-        "azimuth": azimuth,
+        "angle_of_incidence":
+            solar_geometry["angle_of_incidence"],
+        "zenith": solar_geometry["zenith"],
+        "azimuth": solar_geometry["azimuth"],
         "total_cloud_cover_sfc":
             weather_prediction["cloud_cover"].iloc[0],
         "shortwave_radiation_backwards_sfc":
@@ -124,7 +123,5 @@ def prepare_generation_features(
     return generation_input[
         generation_bundle["feature_names"]
     ]
-
-
 print("Solar generation and weather models loaded successfully!")
 print("Integration feature preparation function is ready!")
