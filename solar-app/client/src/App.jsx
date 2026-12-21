@@ -23,7 +23,7 @@ export default function App() {
   const [f, setF] = useState({ state: "Maharashtra", date: new Date().toISOString().slice(0, 10), panel_tilt: 20, panel_azimuth: 180, wind_gust: 15 });
   const [health, setHealth] = useState(null), [offline, setOffline] = useState(false);
   const [preview, setPreview] = useState(null), [active, setActive] = useState("home");
-const ori = compass(+f.panel_azimuth);
+
   const check = () => api("/health").then(d => { setHealth(d); setOffline(false); }).catch(() => setOffline(true));
   useEffect(() => {
     api("/states")
@@ -147,7 +147,7 @@ const ori = compass(+f.panel_azimuth);
       <section className="studio section-blush" id="studio"><div className="section-inner"><div className="eyebrow"><span /> THE solarPower.ai TOOL</div>
         <div className="studio-head"><div><h2>Your panel.<br /><em>Forecasted.</em></h2><p>Enter your location and panel details, and we predict the power at solar noon.</p></div><span className={status[0]}><i /><b>{status[1]}</b></span></div>
         <form onSubmit={submit}>
-          <section className="tones" aria-label="Choose panel orientation">{ORI.map(([k, n, , a]) => <button type="button" key={k} className={ori === k && +f.panel_azimuth === a ? "active" : ""} onClick={() => setF({ ...f, panel_azimuth: a })}>{n} · {a}°</button>)}</section>
+          
           <section className="grid">
             <div className="card"><div className="bar"><span>01 / PANEL INPUTS</span><small>5 fields</small></div>
               <div className="fields">
