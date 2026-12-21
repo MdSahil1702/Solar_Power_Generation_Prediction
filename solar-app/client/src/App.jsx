@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 const WORD = "solarPower.ai".split("");
 const ORI = [["south", "South", "Faces solar noon. The usual best choice.", 180], ["east", "East", "Strong mornings, softer afternoons.", 90],
   ["west", "West", "Softer mornings, strong afternoons.", 270], ["north", "North", "Away from the sun. Lowest yield.", 0]];
@@ -27,6 +27,17 @@ export default function App() {
   const loadHist = () => api("/history").then(setHist).catch(() => {});
   const check = () => api("/health").then(d => { setHealth(d); setOffline(false); }).catch(() => setOffline(true));
   useEffect(() => { api("/states").then(setStates).catch(() => {}); loadHist(); check(); }, []);
+
+  /* Stable callback refs — avoids touching R.current during render. */
+  const setIntro  = useCallback(el => { R.current.intro  = el; }, []);
+  const setStage  = useCallback(el => { R.current.stage  = el; }, []);
+  const setWord   = useCallback(el => { R.current.word   = el; }, []);
+  const setTrial  = useCallback(el => { R.current.trial  = el; }, []);
+  const setProg   = useCallback(el => { R.current.prog   = el; }, []);
+  const setSteps  = useCallback(el => { R.current.steps  = el; }, []);
+  const setVeil   = useCallback(el => { R.current.veil   = el; }, []);
+  const setRail   = useCallback(el => { R.current.rail   = el; }, []);
+  const setLetter = useCallback(i => el => { R.current.l[i] = el; }, []);
 
   /* Scroll-led intro: centre-out tint, focused zoom into the last letter, field + blur veil, rail reveal. */
   useEffect(() => {
@@ -64,11 +75,11 @@ export default function App() {
   const submit = async e => { e.preventDefault(); setErr(""); setBusy(true);
     try { setOut(await api("/predict", { method: "POST", body: JSON.stringify(f) })); loadHist(); } catch (x) { setErr(x.message); } setBusy(false); };
   const status = offline ? ["pill bad", "Prediction service offline"] : !health ? ["pill", "Checking prediction service…"] : ["pill ok", `Service ready · ${health.model} · ${health.storage}`];
-  const w = out?.result.weather, g = out?.result.geometry, ref = k => el => (R.current[k] = el);
+  const w = out?.result.weather, g = out?.result.geometry;
 
   return (<>
-    <div className="grain" aria-hidden="true" /><div className="transition-veil" ref={ref("veil")} aria-hidden="true" />
-    <aside className="side-rail" ref={ref("rail")}>
+    <div className="grain" aria-hidden="true" /><div className="transition-veil" ref={setVeil} aria-hidden="true" />
+    <aside className="side-rail" ref={setRail}>
       <a className="brand-mark" href="#intro" aria-label="solarPower.ai home"><span>S</span></a><div className="rail-rule" />
       <nav className="rail-nav" aria-label="Main navigation">{RAIL.map(([id, t, ic]) => <a key={id} className={"rail-link" + (active === id ? " active" : "")} href={"#" + id} aria-label={t} title={t}><span>{ic}</span></a>)}</nav>
       <div className="rail-bottom"><span className="rail-dot" /><span>PV / 01</span></div></aside>
@@ -76,9 +87,9 @@ export default function App() {
       <div className="topbar-actions"><span className="topbar-status"><i /> {offline ? "SERVICE OFFLINE" : "SYSTEM ONLINE"}</span>
         <div id="navR"><button className="nbtn fill" onClick={() => { setDrawer(true); loadHist(); }}>History</button></div></div></div>
 
-    <section className="intro" id="intro" ref={ref("intro")} aria-label="solarPower.ai introduction"><div className="intro-stage" ref={ref("stage")}>
+    <section className="intro" id="intro" ref={setIntro} aria-label="solarPower.ai introduction"><div className="intro-stage" ref={setStage}>
       <div className="intro-label"><span /> SOLAR POWER PREDICTION STUDIO</div>
-      <div className="intro-word" ref={ref("word")} aria-label="solarPower.ai">{WORD.map((c, i) => <span key={i} ref={el => (R.current.l[i] = el)}>{c}</span>)}</div>
+      <div className="intro-word" ref={setWord} aria-label="solarPower.ai">{WORD.map((c, i) => <span key={i} ref={setLetter(i)}>{c}</span>)}</div>
       <div className="intro-bottom"><span>Scroll to enter.</span><a href="#home">Step inside <b>↘</b></a></div>
       <div className="intro-hint">KNOW YOUR SUN, PLAN YOUR POWER</div></div></section>
 
@@ -101,9 +112,9 @@ export default function App() {
             <div className="ascii-art shift" key={art} aria-hidden="true">{ART[art].split("\n").map((l, i) => <span key={i}>{l}<br /></span>)}</div>
             <div className="visual-bottom"><span>SOLAR GEOMETRY ENGINE</span><span>EST. 2026</span></div></div></div></div></section>
 
-      <section className="trial section-dark" id="trial" ref={ref("trial")}><div className="section-inner"><div className="eyebrow light"><span /> THE PROCESS</div>
+      <section className="trial section-dark" id="trial" ref={setTrial}><div className="section-inner"><div className="eyebrow light"><span /> THE PROCESS</div>
         <h2>From location<br />to <em>clear forecast.</em></h2><p className="section-lead light-copy">A simple, focused workflow that puts your panel first.</p>
-        <div className="timeline"><div className="timeline-line"><span ref={ref("prog")} /></div>
+        <div className="timeline"><div className="timeline-line"><span ref={setProg} /></div>
           {[["Pick your place", "Choose a state, a date, and your panel tilt and orientation."], ["Predict the weather", "A weather model estimates seven variables for that place and date."],
             ["Calculate the sun", "Zenith, azimuth and the angle of incidence are worked out at solar noon."], ["Read your power", "The generation model returns your power in kW at solar noon."]]
             .map(([t, d], i) => <article className={"phase" + (i ? "" : " active")} key={t}><i /><small>PHASE 0{i + 1}</small><h3>{t}</h3><p>{d}</p></article>)}</div>
@@ -111,7 +122,7 @@ export default function App() {
 
       <section className="maturity section-cream"><div className="section-inner"><div className="eyebrow"><span /> MADE TO BE USEFUL</div>
         <div className="maturity-head"><h2>Small inputs.<br /><em>Better forecasts.</em></h2><p>Start with where your panel is and which way it faces. We handle the weather and the solar angles.</p></div>
-        <div className="steps" ref={ref("steps")}>{[["Enter", "Your state, date and panel angle."], ["Weather", "Seven variables predicted."], ["Geometry", "Zenith, azimuth, incidence."], ["Power", "Your kW at solar noon."]]
+        <div className="steps" ref={setSteps}>{[["Enter", "Your state, date and panel angle."], ["Weather", "Seven variables predicted."], ["Geometry", "Zenith, azimuth, incidence."], ["Power", "Your kW at solar noon."]]
           .map(([t, d], i) => <article key={t}><div className={"step-bar bar-" + (i + 1)}><span>0{i + 1}</span></div><h3>{t}</h3><p>{d}</p></article>)}</div></div></section>
 
       <section className="studio section-blush" id="studio"><div className="section-inner"><div className="eyebrow"><span /> THE solarPower.ai TOOL</div>
