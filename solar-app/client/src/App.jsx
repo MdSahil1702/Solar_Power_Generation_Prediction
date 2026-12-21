@@ -23,7 +23,7 @@ export default function App() {
   const [f, setF] = useState({ state: "Maharashtra", date: new Date().toISOString().slice(0, 10), panel_tilt: 20, panel_azimuth: 180, wind_gust: 15 });
   const [health, setHealth] = useState(null), [offline, setOffline] = useState(false);
   const [preview, setPreview] = useState(null), [active, setActive] = useState("home");
-  const ori = compass(+f.panel_azimuth), art = preview || ori;
+const ori = compass(+f.panel_azimuth);
   const check = () => api("/health").then(d => { setHealth(d); setOffline(false); }).catch(() => setOffline(true));
   useEffect(() => {
     api("/states")
@@ -78,7 +78,7 @@ export default function App() {
   }, []);
 
   const set = k => e => setF({ ...f, [k]: e.target.value });
-  const toStudio = () => document.getElementById("studio").scrollIntoView({ behavior: "smooth" });
+  
   const submit = async e => { e.preventDefault(); setErr(""); setBusy(true);
     try { setOut(await api("/predict", { method: "POST", body: JSON.stringify(f) })); } catch (x) { setErr(x.message); } setBusy(false); };
   const status = offline ? ["pill bad", "Prediction service offline"] : !health ? ["pill", "Checking prediction service…"] : ["pill ok", `Service ready · ${health.model} · ${health.storage}`];
@@ -107,16 +107,29 @@ export default function App() {
           <div className="hero-actions"><a className="btn btn-cream" href="#studio">Open the prediction studio <b>↗</b></a><a className="text-link light-link" href="#disciplines">Explore the experience <span>↓</span></a></div>
           <div className="hero-foot"><span>01 / THE PREDICTION STUDIO</span><span>BUILT FOR CLARITY <b>✳</b></span></div></div></section>
 
-      <section className="discipline section-cream" id="disciplines"><div className="section-inner"><div className="eyebrow"><span /> WHAT YOU CHOOSE</div>
-        <div className="discipline-heading"><div><h2>One panel.<br /><em>Four orientations.</em></h2></div>
-          <p>Pick the direction your panel faces. solarPower.ai works out the sun’s angle and what it means for your power.</p></div>
-        <div className="discipline-layout"><div className="tone-list">
-          {ORI.map(([k, n, d, a], i) => <button key={k} className={"tone-row" + (ori === k ? " active" : "")} onMouseEnter={() => setPreview(k)} onFocus={() => setPreview(k)} onMouseLeave={() => setPreview(null)}
-            onClick={() => { setF({ ...f, panel_azimuth: a }); toStudio(); }}><span className="tone-num">0{i + 1}</span><span className="tone-title">{n}</span><span className="tone-desc">{d}</span><b>↗</b></button>)}
-          <a className="view-link" href="#studio">TRY AN ORIENTATION <span>→</span></a></div>
-          <div className="tone-visual"><div className="visual-top"><span>PANEL / PROFILE</span><span>{art.toUpperCase()}</span></div>
-            <div className="ascii-art shift" key={art} aria-hidden="true">{ART[art].split("\n").map((l, i) => <span key={i}>{l}<br /></span>)}</div>
-            <div className="visual-bottom"><span>SOLAR GEOMETRY ENGINE</span><span>EST. 2026</span></div></div></div></div></section>
+     <section className="discipline section-cream" id="disciplines"><div className="section-inner"><div className="eyebrow"><span /> WHAT THE MODEL PREDICTS</div>
+  <div className="discipline-heading"><div><h2>Key signals.<br /><em>One power number.</em></h2></div>
+    <p>The model condenses a full day of weather into a handful of signals that matter most for solar output, then turns them into power at solar noon. Hover a row to preview what each feature represents.</p></div>
+  <div className="discipline-layout"><div className="tone-list">
+    {[["Solar radiation", "Incoming sunlight at the surface", "south"],
+      ["Temperature", "Air temperature, which affects panel efficiency", "east"],
+      ["Cloud cover", "How much of the sky is blocked", "north"],
+      ["Relative humidity", "Moisture in the air, which scatters light", "west"],
+      ["Predicted power", "Resulting output in kW at solar noon", "south"]]
+      .map(([name, desc, art], i) => (
+        <div className={"tone-row" + (preview === art ? " active" : "")} key={name} tabIndex={0}
+          onMouseEnter={() => setPreview(art)} onFocus={() => setPreview(art)}
+          onMouseLeave={() => setPreview(null)} onBlur={() => setPreview(null)}>
+          <span className="tone-num">0{i + 1}</span>
+          <span className="tone-title">{name}</span>
+          <span className="tone-desc">{desc}</span>
+          <b>↗</b>
+        </div>
+      ))}
+    <a className="view-link" href="#studio">RUN A PREDICTION <span>→</span></a></div>
+    <div className="tone-visual"><div className="visual-top"><span>MODEL FEATURES</span><span>{(preview || "south").toUpperCase()}</span></div>
+      <div className="ascii-art shift" key={preview || "default"} aria-hidden="true">{ART[preview || "south"].split("\n").map((l, i) => <span key={i}>{l}<br /></span>)}</div>
+      <div className="visual-bottom"><span>SOLAR GEOMETRY ENGINE</span><span>EST. 2026</span></div></div></div></div></section>
 
       <section className="trial section-dark" id="trial" ref={setTrial}><div className="section-inner"><div className="eyebrow light"><span /> THE PROCESS</div>
         <h2>From location<br />to <em>clear forecast.</em></h2><p className="section-lead light-copy">A simple, focused workflow that puts your panel first.</p>
