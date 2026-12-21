@@ -21,10 +21,9 @@ export default function App() {
   const R = useRef({ l: [] });
   const [states, setStates] = useState([]), [out, setOut] = useState(null), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false);
   const [f, setF] = useState({ state: "Maharashtra", date: new Date().toISOString().slice(0, 10), panel_tilt: 20, panel_azimuth: 180, wind_gust: 15 });
-  const [hist, setHist] = useState([]), [drawer, setDrawer] = useState(false), [health, setHealth] = useState(null), [offline, setOffline] = useState(false);
+  const [health, setHealth] = useState(null), [offline, setOffline] = useState(false);
   const [preview, setPreview] = useState(null), [active, setActive] = useState("home");
   const ori = compass(+f.panel_azimuth), art = preview || ori;
-  const loadHist = () => api("/history").then(d => setHist(Array.isArray(d) ? d : Array.isArray(d?.history) ? d.history : [])).catch(() => {});
   const check = () => api("/health").then(d => { setHealth(d); setOffline(false); }).catch(() => setOffline(true));
   useEffect(() => {
     api("/states")
@@ -33,7 +32,7 @@ export default function App() {
         setStates(list);
       })
       .catch(() => setStates([]));
-    loadHist(); check();
+    check();
   }, []);
 
   /* Stable callback refs — avoids touching R.current during render. */
@@ -81,7 +80,7 @@ export default function App() {
   const set = k => e => setF({ ...f, [k]: e.target.value });
   const toStudio = () => document.getElementById("studio").scrollIntoView({ behavior: "smooth" });
   const submit = async e => { e.preventDefault(); setErr(""); setBusy(true);
-    try { setOut(await api("/predict", { method: "POST", body: JSON.stringify(f) })); loadHist(); } catch (x) { setErr(x.message); } setBusy(false); };
+    try { setOut(await api("/predict", { method: "POST", body: JSON.stringify(f) })); } catch (x) { setErr(x.message); } setBusy(false); };
   const status = offline ? ["pill bad", "Prediction service offline"] : !health ? ["pill", "Checking prediction service…"] : ["pill ok", `Service ready · ${health.model} · ${health.storage}`];
   const w = out?.result.weather, g = out?.result.geometry;
 
@@ -92,8 +91,7 @@ export default function App() {
       <nav className="rail-nav" aria-label="Main navigation">{RAIL.map(([id, t, ic]) => <a key={id} className={"rail-link" + (active === id ? " active" : "")} href={"#" + id} aria-label={t} title={t}><span>{ic}</span></a>)}</nav>
       <div className="rail-bottom"><span className="rail-dot" /><span>PV / 01</span></div></aside>
     <div className="topbar"><span className="topbar-kicker">SOLAR POWER PREDICTION STUDIO</span>
-      <div className="topbar-actions"><span className="topbar-status"><i /> {offline ? "SERVICE OFFLINE" : "SYSTEM ONLINE"}</span>
-        <div id="navR"><button className="nbtn fill" onClick={() => { setDrawer(true); loadHist(); }}>History</button></div></div></div>
+      <div className="topbar-actions"><span className="topbar-status"><i /> {offline ? "SERVICE OFFLINE" : "SYSTEM ONLINE"}</span></div></div>
 
     <section className="intro" id="intro" ref={setIntro} aria-label="solarPower.ai introduction"><div className="intro-stage" ref={setStage}>
       <div className="intro-label"><span /> SOLAR POWER PREDICTION STUDIO</div>
@@ -152,7 +150,7 @@ export default function App() {
               <div className="card-foot"><span>YOUR FORECAST</span><span>OUTPUT</span></div></div></section>
           <div className="actions"><button className="primary" disabled={busy}>Predict power <span>↗</span></button>
             <button type="button" className="ghost" disabled={!out} onClick={async () => { try { await navigator.clipboard.writeText(out.result.predicted_power_kw + " kW"); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { setErr("Clipboard access is unavailable in this browser."); } }}>{copied ? "Copied ✓" : "Copy result"}</button>
-            <button type="button" className="ghost" onClick={() => { setOut(null); setErr(""); }}>Clear</button><small>{out ? "saved to history" : ""}</small></div>
+            <button type="button" className="ghost" onClick={() => { setOut(null); setErr(""); }}>Clear</button></div>
           <p className="err" role="alert">{err}</p></form>
         {out && <section className="grid results"><div className="card s"><div className="bar"><span>03 / PREDICTED WEATHER</span></div><Table rows={[["Max temperature", w.tmax], ["Min temperature", w.tmin], ["Wind speed", w.wind_speed], ["Solar radiation", w.solar_radiation], ["Relative humidity", w.rh2m + "%"], ["Cloud cover", w.cloud_cover + "%"], ["Pressure", w.atmospheric_pressure]]} /></div>
           <div className="card s"><div className="bar"><span>04 / SOLAR GEOMETRY</span></div><Table rows={[["Zenith", g.zenith + "°"], ["Azimuth", g.azimuth + "°"], ["Incidence angle", g.incidence + "°"], ["Solar noon", out.result.solar_noon], ["Panel tilt", out.input.panel_tilt + "°"], ["Orientation", `${compass(out.input.panel_azimuth)} (${out.input.panel_azimuth}°)`]]} /></div></section>}</div></section>
@@ -168,11 +166,5 @@ export default function App() {
         <h2>Make your next<br />panel <em>count.</em></h2><a className="btn btn-cream" href="#studio">Go to the prediction studio <b>↗</b></a>
         <div className="footer-line"><span>solarPower.ai © 2026</span><span>SOLAR POWER PREDICTION STUDIO</span><a href="#intro">BACK TO TOP ↑</a></div></div></section>
     </main>
-
-    <aside className={"drawer" + (drawer ? " on" : "")}><div className="bar"><span>Your history</span><button className="linkbtn" onClick={() => setDrawer(false)}>✕</button></div>
-      {!hist.length ? <p className="empty">No saved results yet.</p> : hist.map(h => <div className="item" key={h.id}>
-        <div className="top"><span>{h.input.state}</span><span>{new Date(h.createdAt).toLocaleString()}</span></div>
-        <p>{h.result.predicted_power_kw} kW · tilt {h.input.panel_tilt}° · {h.input.panel_azimuth}° · {h.input.date}</p>
-        <div className="row"><button className="nbtn" onClick={() => { setF(h.input); setOut({ input: h.input, result: h.result }); setDrawer(false); toStudio(); }}>Use</button>
-          <button className="nbtn" onClick={async () => { await api("/history/" + h.id, { method: "DELETE" }).catch(() => {}); loadHist(); }}>Delete</button></div></div>)}</aside></>);
+  </>);
 }
