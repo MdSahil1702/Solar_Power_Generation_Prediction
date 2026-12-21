@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 const WORD = "solarPower.ai".split("");
 const ORI = [["south", "South", "Faces solar noon. The usual best choice.", 180], ["east", "East", "Strong mornings, softer afternoons.", 90],
-  ["west", "West", "Softer mornings, strong afternoons.", 270], ["north", "North", "Away from the sun. Lowest yield.", 0]];
-const ART = { south: "+  +  +  +  +  +  +\n  ·  O  O  O  ·\n+  O  O  O  O  O  +\n  ·  O  O  O  ·\n+  +  +  +  +  +  +",
+["west", "West", "Softer mornings, strong afternoons.", 270], ["north", "North", "Away from the sun. Lowest yield.", 0]];
+const ART = {
+  south: "+  +  +  +  +  +  +\n  ·  O  O  O  ·\n+  O  O  O  O  O  +\n  ·  O  O  O  ·\n+  +  +  +  +  +  +",
   east: "·  +  O  +  ·  O  +\n+  O  ·  O  +  ·  O\n·  O  +  O  ·  +  ·\n+  ·  O  ·  O  +  O\nO  +  ·  +  ·  O  +",
   north: "+ + + + + + + + +\n+ O O O O O O O +\n+ O + + + + + O +\n+ O O O O O O O +\n+ + + + + + + + +",
-  west: "·  #  ·  #  ·  #  ·\n#  O  O  #  O  O  #\n·  #  O  O  O  #  ·\n#  O  O  #  O  O  #\n·  #  ·  #  ·  #  ·" };
+  west: "·  #  ·  #  ·  #  ·\n#  O  O  #  O  O  #\n·  #  O  O  O  #  ·\n#  O  O  #  O  O  #\n·  #  ·  #  ·  #  ·"
+};
 const RAIL = [["home", "Home", "⌂"], ["disciplines", "Orientation", "◇"], ["trial", "How it works", "▤"], ["studio", "Prediction studio", "✳"], ["about", "About", "○"], ["contact", "Contact", "↗"]];
 const compass = a => ORI.reduce((b, o) => Math.abs(o[3] - a) < Math.abs(b[3] - a) ? o : b)[0];
 const clamp01 = v => Math.min(1, Math.max(0, v));
-const mix = (a, b, t) => { const f = a.match(/[\da-f]{2}/gi).map(v => parseInt(v, 16)), s = b.match(/[\da-f]{2}/gi).map(v => parseInt(v, 16));
-  return "rgb(" + f.map((v, i) => Math.round(v + (s[i] - v) * t)).join(",") + ")"; };
+const mix = (a, b, t) => {
+  const f = a.match(/[\da-f]{2}/gi).map(v => parseInt(v, 16)), s = b.match(/[\da-f]{2}/gi).map(v => parseInt(v, 16));
+  return "rgb(" + f.map((v, i) => Math.round(v + (s[i] - v) * t)).join(",") + ")";
+};
 async function api(path, opts = {}) {
   const r = await fetch("/api" + path, { ...opts, headers: { "Content-Type": "application/json" } });
   const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "Request failed"); return d;
@@ -36,14 +40,14 @@ export default function App() {
   }, []);
 
   /* Stable callback refs — avoids touching R.current during render. */
-  const setIntro  = useCallback(el => { R.current.intro  = el; }, []);
-  const setStage  = useCallback(el => { R.current.stage  = el; }, []);
-  const setWord   = useCallback(el => { R.current.word   = el; }, []);
-  const setTrial  = useCallback(el => { R.current.trial  = el; }, []);
-  const setProg   = useCallback(el => { R.current.prog   = el; }, []);
-  const setSteps  = useCallback(el => { R.current.steps  = el; }, []);
-  const setVeil   = useCallback(el => { R.current.veil   = el; }, []);
-  const setRail   = useCallback(el => { R.current.rail   = el; }, []);
+  const setIntro = useCallback(el => { R.current.intro = el; }, []);
+  const setStage = useCallback(el => { R.current.stage = el; }, []);
+  const setWord = useCallback(el => { R.current.word = el; }, []);
+  const setTrial = useCallback(el => { R.current.trial = el; }, []);
+  const setProg = useCallback(el => { R.current.prog = el; }, []);
+  const setSteps = useCallback(el => { R.current.steps = el; }, []);
+  const setVeil = useCallback(el => { R.current.veil = el; }, []);
+  const setRail = useCallback(el => { R.current.rail = el; }, []);
   const setLetter = useCallback(i => el => { R.current.l[i] = el; }, []);
 
   /* Scroll-led intro: centre-out tint, focused zoom into the last letter, field + blur veil, rail reveal. */
@@ -60,7 +64,7 @@ export default function App() {
         e.l.forEach((el, i) => { el.style.color = mix("#4d5b4b", "#1d291b", clamp01((p * 2.35 - Math.abs(i - c) * .17) / .86)); });
         e.stage.style.setProperty("--field-opacity", clamp01((p - .48) / .52).toFixed(3));
         e.word.style.setProperty("--intro-scale", (1 + Math.pow(clamp01((p - .12) / .88), 1.7) * 11.2).toFixed(3));
-        const fade = clamp01(1 - p * 5.2); [".intro-label", ".intro-bottom", ".intro-hint"].forEach(s => { const x = intro.querySelector(s); if (x) x.style.opacity = String(fade); });
+        const fade = clamp01(1 - p * 5.2);[".intro-label", ".intro-bottom", ".intro-hint"].forEach(s => { const x = intro.querySelector(s); if (x) x.style.opacity = String(fade); });
         const v = raw <= 1 ? clamp01((p - .72) / .28) : clamp01(1 - (raw - 1) / .42), vs = e.veil.style;
         vs.setProperty("--transition-opacity", (v * .9).toFixed(3)); vs.setProperty("--transition-tint", (v * .42).toFixed(3)); vs.setProperty("--transition-blur", (v * 15).toFixed(2) + "px");
       } else e.stage.style.setProperty("--field-opacity", "1");
@@ -78,9 +82,11 @@ export default function App() {
   }, []);
 
   const set = k => e => setF({ ...f, [k]: e.target.value });
-  
-  const submit = async e => { e.preventDefault(); setErr(""); setBusy(true);
-    try { setOut(await api("/predict", { method: "POST", body: JSON.stringify(f) })); } catch (x) { setErr(x.message); } setBusy(false); };
+
+  const submit = async e => {
+    e.preventDefault(); setErr(""); setBusy(true);
+    try { setOut(await api("/predict", { method: "POST", body: JSON.stringify(f) })); } catch (x) { setErr(x.message); } setBusy(false);
+  };
   const status = offline ? ["pill bad", "Prediction service offline"] : !health ? ["pill", "Checking prediction service…"] : ["pill ok", `Service ready · ${health.model} · ${health.storage}`];
   const w = out?.result.weather, g = out?.result.geometry;
 
@@ -107,35 +113,35 @@ export default function App() {
           <div className="hero-actions"><a className="btn btn-cream" href="#studio">Open the prediction studio <b>↗</b></a><a className="text-link light-link" href="#disciplines">Explore the experience <span>↓</span></a></div>
           <div className="hero-foot"><span>01 / THE PREDICTION STUDIO</span><span>BUILT FOR CLARITY <b>✳</b></span></div></div></section>
 
-     <section className="discipline section-cream" id="disciplines"><div className="section-inner"><div className="eyebrow"><span /> WHAT THE MODEL PREDICTS</div>
-  <div className="discipline-heading"><div><h2>Key signals.<br /><em>One power number.</em></h2></div>
-    <p>The model condenses a full day of weather into a handful of signals that matter most for solar output, then turns them into power at solar noon. Hover a row to preview what each feature represents.</p></div>
-  <div className="discipline-layout"><div className="tone-list">
-    {[["Solar radiation", "Incoming sunlight at the surface", "south"],
-      ["Temperature", "Air temperature, which affects panel efficiency", "east"],
-      ["Cloud cover", "How much of the sky is blocked", "north"],
-      ["Relative humidity", "Moisture in the air, which scatters light", "west"],
-      ["Predicted power", "Resulting output in kW at solar noon", "south"]]
-      .map(([name, desc, art], i) => (
-        <div className={"tone-row" + (preview === art ? " active" : "")} key={name} tabIndex={0}
-          onMouseEnter={() => setPreview(art)} onFocus={() => setPreview(art)}
-          onMouseLeave={() => setPreview(null)} onBlur={() => setPreview(null)}>
-          <span className="tone-num">0{i + 1}</span>
-          <span className="tone-title">{name}</span>
-          <span className="tone-desc">{desc}</span>
-          <b>↗</b>
-        </div>
-      ))}
-    <a className="view-link" href="#studio">RUN A PREDICTION <span>→</span></a></div>
-    <div className="tone-visual"><div className="visual-top"><span>MODEL FEATURES</span><span>{(preview || "south").toUpperCase()}</span></div>
-      <div className="ascii-art shift" key={preview || "default"} aria-hidden="true">{ART[preview || "south"].split("\n").map((l, i) => <span key={i}>{l}<br /></span>)}</div>
-      <div className="visual-bottom"><span>SOLAR GEOMETRY ENGINE</span><span>EST. 2026</span></div></div></div></div></section>
+      <section className="discipline section-cream" id="disciplines"><div className="section-inner"><div className="eyebrow"><span /> WHAT THE MODEL PREDICTS</div>
+        <div className="discipline-heading"><div><h2>Key signals.<br /><em>One power number.</em></h2></div>
+          <p>The model condenses a full day of weather into a handful of signals that matter most for solar output, then turns them into power at solar noon. Hover a row to preview what each feature represents.</p></div>
+        <div className="discipline-layout"><div className="tone-list">
+          {[["Solar radiation", "Incoming sunlight at the surface", "south"],
+          ["Temperature", "Air temperature, which affects panel efficiency", "east"],
+          ["Cloud cover", "How much of the sky is blocked", "north"],
+          ["Relative humidity", "Moisture in the air, which scatters light", "west"],
+          ["Predicted power", "Resulting output in kW at solar noon", "south"]]
+            .map(([name, desc, art], i) => (
+              <div className={"tone-row" + (preview === art ? " active" : "")} key={name} tabIndex={0}
+                onMouseEnter={() => setPreview(art)} onFocus={() => setPreview(art)}
+                onMouseLeave={() => setPreview(null)} onBlur={() => setPreview(null)}>
+                <span className="tone-num">0{i + 1}</span>
+                <span className="tone-title">{name}</span>
+                <span className="tone-desc">{desc}</span>
+                <b>↗</b>
+              </div>
+            ))}
+          <a className="view-link" href="#studio">RUN A PREDICTION <span>→</span></a></div>
+          <div className="tone-visual"><div className="visual-top"><span>MODEL FEATURES</span><span>{(preview || "south").toUpperCase()}</span></div>
+            <div className="ascii-art shift" key={preview || "default"} aria-hidden="true">{ART[preview || "south"].split("\n").map((l, i) => <span key={i}>{l}<br /></span>)}</div>
+            <div className="visual-bottom"><span>SOLAR GEOMETRY ENGINE</span><span>EST. 2026</span></div></div></div></div></section>
 
       <section className="trial section-dark" id="trial" ref={setTrial}><div className="section-inner"><div className="eyebrow light"><span /> THE PROCESS</div>
         <h2>From location<br />to <em>clear forecast.</em></h2><p className="section-lead light-copy">A simple, focused workflow that puts your panel first.</p>
         <div className="timeline"><div className="timeline-line"><span ref={setProg} /></div>
           {[["Pick your place", "Choose a state, a date, and your panel tilt and orientation."], ["Predict the weather", "A weather model estimates seven variables for that place and date."],
-            ["Calculate the sun", "Zenith, azimuth and the angle of incidence are worked out at solar noon."], ["Read your power", "The generation model returns your power in kW at solar noon."]]
+          ["Calculate the sun", "Zenith, azimuth and the angle of incidence are worked out at solar noon."], ["Read your power", "The generation model returns your power in kW at solar noon."]]
             .map(([t, d], i) => <article className={"phase" + (i ? "" : " active")} key={t}><i /><small>PHASE 0{i + 1}</small><h3>{t}</h3><p>{d}</p></article>)}</div>
         <div className="trial-foot"><span>YOUR PANEL, YOUR FORECAST</span><span>SCROLL TO EXPLORE ↓</span></div></div></section>
 
@@ -147,7 +153,7 @@ export default function App() {
       <section className="studio section-blush" id="studio"><div className="section-inner"><div className="eyebrow"><span /> THE solarPower.ai TOOL</div>
         <div className="studio-head"><div><h2>Your panel.<br /><em>Forecasted.</em></h2><p>Enter your location and panel details, and we predict the power at solar noon.</p></div><span className={status[0]}><i /><b>{status[1]}</b></span></div>
         <form onSubmit={submit}>
-          
+
           <section className="grid">
             <div className="card"><div className="bar"><span>01 / PANEL INPUTS</span><small>5 fields</small></div>
               <div className="fields">
