@@ -24,9 +24,17 @@ export default function App() {
   const [hist, setHist] = useState([]), [drawer, setDrawer] = useState(false), [health, setHealth] = useState(null), [offline, setOffline] = useState(false);
   const [preview, setPreview] = useState(null), [active, setActive] = useState("home");
   const ori = compass(+f.panel_azimuth), art = preview || ori;
-  const loadHist = () => api("/history").then(setHist).catch(() => {});
+  const loadHist = () => api("/history").then(d => setHist(Array.isArray(d) ? d : Array.isArray(d?.history) ? d.history : [])).catch(() => {});
   const check = () => api("/health").then(d => { setHealth(d); setOffline(false); }).catch(() => setOffline(true));
-  useEffect(() => { api("/states").then(setStates).catch(() => {}); loadHist(); check(); }, []);
+  useEffect(() => {
+    api("/states")
+      .then(d => {
+        const list = Array.isArray(d) ? d : Array.isArray(d?.states) ? d.states : Array.isArray(d?.data) ? d.data : [];
+        setStates(list);
+      })
+      .catch(() => setStates([]));
+    loadHist(); check();
+  }, []);
 
   /* Stable callback refs — avoids touching R.current during render. */
   const setIntro  = useCallback(el => { R.current.intro  = el; }, []);
@@ -132,7 +140,7 @@ export default function App() {
           <section className="grid">
             <div className="card"><div className="bar"><span>01 / PANEL INPUTS</span><small>5 fields</small></div>
               <div className="fields">
-                <label className="w">State or union territory<select value={f.state} onChange={set("state")}>{states.map(s => <option key={s}>{s}</option>)}</select></label>
+                <label className="w">State or union territory<select value={f.state} onChange={set("state")}>{states.length ? states.map(s => <option key={s}>{s}</option>) : <option value={f.state}>{f.state}</option>}</select></label>
                 <label>Date<input type="date" value={f.date} onChange={set("date")} required /></label>
                 <label>Wind gust<input type="number" min="0" value={f.wind_gust} onChange={set("wind_gust")} required /></label>
                 <label>Tilt (0–90°)<input type="number" min="0" max="90" value={f.panel_tilt} onChange={set("panel_tilt")} required /></label>
