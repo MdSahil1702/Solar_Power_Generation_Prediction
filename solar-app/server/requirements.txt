@@ -4,4 +4,4 @@ pandas
 numpy
 joblib
 pvlib
-scikit-learn
+scikit-learn==1.9.0

@@ -1,0 +1,43 @@
+services:
+
+  ml-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.ml
+    container_name: ml-api
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+  solar-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: solar-api
+    environment:
+      ML_API_URL: http://ml-api:8000
+      PORT: 5000
+      NODE_ENV: production
+    ports:
+      - "5000:5000"
+    depends_on:
+      ml-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    container_name: solar-client
+    ports:
+      - "3000:80"
+    depends_on:
+      - solar-api
+    restart: unless-stopped
