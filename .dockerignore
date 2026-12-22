@@ -1,0 +1,25 @@
+# Git
+.git
+.github
+
+# Node.js dependencies
+**/node_modules
+
+# Python cache and virtual environments
+**/__pycache__
+**/*.pyc
+**/.venv
+**/venv
+
+# Environment and local secrets
+**/.env
+**/.env.*
+
+# Editor and OS files
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+
+# Logs
+**/*.log
